@@ -111,6 +111,11 @@ examples in one file. These examples are kept apart from AOP-Wiki-Queries on
 purpose: that collection is shown in the production query editor and loaded
 into the production endpoint.
 
+Locally, use `scripts/examples.py` rather than running the Snorql-UI tooling from
+the repository root. That tooling takes every `.ttl` outside `scripts/` and
+`tests/` for an example, so in a working tree it would also read the generated
+files in `aopwikirdf/` and `versions/` and those in the `aopwiki-rdf` submodule.
+
 To load them into the endpoint, into the graph
 `https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples` (where tools
 such as SIB's sparql-llm look for examples), clear that graph first: the examples
