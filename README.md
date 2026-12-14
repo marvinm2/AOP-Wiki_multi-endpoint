@@ -51,8 +51,86 @@ docker compose up -d
 | `aopwikirdf/` | TTL outputs per version, mounted into Virtuoso at `/database/data`. |
 | `versions/` | Downloaded XML snapshots, one folder per date. |
 | `test_compatibility.py` | Multi-version XML schema compatibility test. |
+| `examples/` | Example SPARQL queries across versions, one `.ttl` (query + metadata) and a generated `.rq` each; see below. |
+| `collection.ttl`, `categories.ttl`, `contributors.ttl` | Metadata of the example collection, read by the examples tooling. |
 
 The conversion logic itself lives in the [`AOPWikiRDF`](https://github.com/marvinm2/AOPWikiRDF) repository (Python package `aopwiki_rdf`); this repository is the **multi-version orchestration and deployment** layer.
+
+## Example queries
+
+`examples/` holds example queries for questions across versions, the part of
+this endpoint that is not obvious from a single release:
+
+| ID | Example |
+|---|---|
+| `AOPMV001` | Releases in the endpoint, with their dates (the version catalogue) |
+| `AOPMV002` | AOPs, Key Events, KERs and stressors per release |
+| `AOPMV003` | AOPs added and removed between two releases |
+| `AOPMV004` | Status history of an AOP |
+| `AOPMV005` | Gene links of a Key Event across releases |
+| `AOPMV006` | AOPs modified in a date range, across releases |
+
+Two things to know when writing your own:
+
+- The data of a release is in the graph `http://aopwiki.org/graph/YYYY-MM-DD`.
+  A query without a `GRAPH` clause reads every graph at once (Virtuoso's default
+  graph is the union of all graphs), so it mixes the releases. Use `GRAPH ?graph`
+  with `FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))` to read the
+  releases side by side, or name one graph.
+- The version catalogue is in the graph `http://aopwiki-multirdf.vhp4safety.nl/metadata`
+  (AOPMV001). Take release dates from there: they are not always the first of the
+  quarter.
+
+Each example is a `.ttl` file with the query and its metadata, in the format of
+[SIB's sparql-examples](https://github.com/sib-swiss/sparql-examples) and the same
+conventions as [AOP-Wiki-Queries](https://github.com/marvinm2/AOP-Wiki-Queries)
+(see its `AUTHORING.md`; identifiers here are `AOPMVnnn`, IRIs
+`https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMVnnn`).
+The `.rq` file next to it is the bare query, generated from the `.ttl`, to run
+with curl:
+
+```bash
+curl -s https://aopwiki-multirdf.vhp4safety.nl/sparql \
+  -H 'Accept: application/sparql-results+json' \
+  --data-urlencode query@examples/entity-counts-per-release.rq
+```
+
+After changing an example, raise its `schema:version` and run:
+
+```bash
+python scripts/examples.py rq      # regenerate the .rq files
+python scripts/examples.py check   # Turtle and SPARQL parse, .rq files current
+python scripts/examples.py live    # run each query on the endpoint: rows and seconds
+```
+
+The `examples` workflow checks pull requests with the
+[Snorql-UI](https://github.com/wikipathways/Snorql-UI) examples tooling (identifiers,
+parameters, versions, SHACL, SIB's parser test). On each push to `master` it
+publishes the `examples-index` branch, whose `sparql-examples.ttl` holds all
+examples in one file. These examples are kept apart from AOP-Wiki-Queries on
+purpose: that collection is shown in the production query editor and loaded
+into the production endpoint.
+
+Locally, use `scripts/examples.py` rather than running the Snorql-UI tooling from
+the repository root. That tooling takes every `.ttl` outside `scripts/` and
+`tests/` for an example, so in a working tree it would also read the generated
+files in `aopwikirdf/` and `versions/` and those in the `aopwiki-rdf` submodule.
+
+To load them into the endpoint, into the graph
+`https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples` (where tools
+such as SIB's sparql-llm look for examples), clear that graph first: the examples
+contain blank nodes, so loading the file twice duplicates them.
+
+```sql
+SPARQL CLEAR GRAPH <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples>;
+DB.DBA.TTLP(file_to_string_output('/database/data/sparql-examples-multiversion.ttl'), '',
+            'https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples');
+checkpoint;
+```
+
+The graph name does not start with `http://aopwiki.org/graph/`, so the dashboard,
+`endpoint-health` and `scripts/add-quarter.sh` do not take it for a release. A full
+rebuild (`RDF_GLOBAL_RESET`) drops it; load it again afterwards.
 
 ## Maintainers
 

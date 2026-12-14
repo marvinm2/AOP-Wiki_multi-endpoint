@@ -1,0 +1,22 @@
+# AOPMV001 version 1.0.0: Releases in the endpoint, with their dates
+# https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV001
+# Endpoint: https://aopwiki-multirdf.vhp4safety.nl/sparql
+# Generated from examples/version-catalogue.ttl by scripts/examples.py rq; edit the .ttl, not this file.
+
+PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX dcat: <http://www.w3.org/ns/dcat#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+
+SELECT ?version ?issued ?graph ?previousVersion ?graphLoaded
+WHERE {
+  GRAPH <http://aopwiki-multirdf.vhp4safety.nl/metadata> {
+    <https://aopwiki-multirdf.vhp4safety.nl/#dataset> dcterms:hasVersion ?graph .
+    ?graph owl:versionInfo ?version ;
+           dcterms:issued ?issued .
+    OPTIONAL { ?graph dcat:previousVersion ?previousVersion . }
+  }
+  # The data of a release is in the named graph with the release's IRI.
+  BIND(IF(EXISTS { GRAPH ?graph { ?aop a aopo:AdverseOutcomePathway . } }, "yes", "no") AS ?graphLoaded)
+}
+ORDER BY ?issued

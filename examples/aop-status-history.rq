@@ -1,0 +1,24 @@
+# AOPMV004 version 1.0.0: Status history of an AOP
+# https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV004
+# Endpoint: https://aopwiki-multirdf.vhp4safety.nl/sparql
+# Generated from examples/aop-status-history.ttl by scripts/examples.py rq; edit the .ttl, not this file.
+
+PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX nci: <http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#>
+
+SELECT ?version ?graph (SAMPLE(?t) AS ?title)
+       (GROUP_CONCAT(DISTINCT ?statusText; separator=" | ") AS ?statuses)
+WHERE {
+  VALUES ?aop { <https://identifiers.org/aop/17> }
+  GRAPH ?graph {
+    ?aop a aopo:AdverseOutcomePathway .
+    OPTIONAL { ?aop dc:title ?t . }
+    OPTIONAL { ?aop nci:C25688 ?status . }
+  }
+  FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+  BIND(STRAFTER(STR(?graph), "http://aopwiki.org/graph/") AS ?version)
+  BIND(COALESCE(STR(?status), "(no status)") AS ?statusText)
+}
+GROUP BY ?version ?graph
+ORDER BY ?version

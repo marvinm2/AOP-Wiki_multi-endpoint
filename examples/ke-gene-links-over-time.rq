@@ -1,0 +1,27 @@
+# AOPMV005 version 1.0.0: Gene links of a Key Event across releases
+# https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV005
+# Endpoint: https://aopwiki-multirdf.vhp4safety.nl/sparql
+# Generated from examples/ke-gene-links-over-time.ttl by scripts/examples.py rq; edit the .ttl, not this file.
+
+PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX edam: <http://edamontology.org/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?version ?graph (SAMPLE(?t) AS ?title) (COUNT(DISTINCT ?gene) AS ?geneLinks)
+       (GROUP_CONCAT(DISTINCT ?symbol; separator=", ") AS ?genes)
+WHERE {
+  VALUES ?ke { <https://identifiers.org/aop.events/1394> }
+  GRAPH ?graph {
+    ?ke a aopo:KeyEvent .
+    OPTIONAL { ?ke dc:title ?t . }
+    OPTIONAL {
+      ?ke edam:data_1025 ?gene .
+      OPTIONAL { ?gene rdfs:label ?symbol . }
+    }
+  }
+  FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+  BIND(STRAFTER(STR(?graph), "http://aopwiki.org/graph/") AS ?version)
+}
+GROUP BY ?version ?graph
+ORDER BY ?version

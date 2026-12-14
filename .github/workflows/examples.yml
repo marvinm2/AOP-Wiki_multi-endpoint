@@ -1,0 +1,57 @@
+name: examples
+
+# Checks the example queries (examples/*.ttl, #32) on pull requests, and on
+# pushes to master publishes them to the examples-index branch: index.json for a
+# query editor, plain .rq copies, and sparql-examples.ttl, the file to load into
+# the endpoint's examples graph
+# (https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples).
+# The checks and the index come from wikipathways/Snorql-UI (tools/examples),
+# as in marvinm2/AOP-Wiki-Queries. Nothing here queries or writes the endpoint;
+# the SIB test only parses the queries.
+#
+# The Snorql-UI tools read collection.ttl, categories.ttl and contributors.ttl
+# at the repository root and treat every other .ttl outside scripts/, tests/ and
+# hidden folders as an example. Keep example .ttl files in examples/, and no
+# other .ttl files elsewhere in the tree.
+
+on:
+  pull_request:
+    paths:
+      - '**.ttl'
+      - 'examples/**'
+      - 'scripts/examples.py'
+      - '.github/workflows/examples.yml'
+  push:
+    branches: [master]
+    paths:
+      - '**.ttl'
+      - 'examples/**'
+      - 'scripts/examples.py'
+      - '.github/workflows/examples.yml'
+  workflow_dispatch:
+
+jobs:
+  examples:
+    uses: wikipathways/Snorql-UI/.github/workflows/examples-index.yml@v1.5.0
+    with:
+      tools-ref: v1.5.0
+      publish: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+      sib-project: AOPWikiMultiVersion
+    permissions:
+      contents: write
+
+  rq-files:
+    # The .rq copies next to the .ttl files are generated; this fails when one
+    # is missing or out of date (run: python scripts/examples.py rq).
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --upgrade pip rdflib
+      - run: python scripts/examples.py check

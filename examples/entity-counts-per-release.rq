@@ -1,0 +1,45 @@
+# AOPMV002 version 1.0.0: AOPs, Key Events, KERs and stressors per release
+# https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV002
+# Endpoint: https://aopwiki-multirdf.vhp4safety.nl/sparql
+# Generated from examples/entity-counts-per-release.ttl by scripts/examples.py rq; edit the .ttl, not this file.
+
+PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX nci: <http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#>
+
+SELECT ?version ?graph ?AOPs ?KEs ?KERs ?stressors
+WHERE {
+  {
+    SELECT ?graph (COUNT(DISTINCT ?aop) AS ?AOPs)
+    WHERE {
+      GRAPH ?graph { ?aop a aopo:AdverseOutcomePathway . }
+      FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+    }
+    GROUP BY ?graph
+  }
+  OPTIONAL {
+    SELECT ?graph (COUNT(DISTINCT ?ke) AS ?KEs)
+    WHERE {
+      GRAPH ?graph { ?ke a aopo:KeyEvent . }
+      FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+    }
+    GROUP BY ?graph
+  }
+  OPTIONAL {
+    SELECT ?graph (COUNT(DISTINCT ?ker) AS ?KERs)
+    WHERE {
+      GRAPH ?graph { ?ker a aopo:KeyEventRelationship . }
+      FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+    }
+    GROUP BY ?graph
+  }
+  OPTIONAL {
+    SELECT ?graph (COUNT(DISTINCT ?stressor) AS ?stressors)
+    WHERE {
+      GRAPH ?graph { ?stressor a nci:C54571 . }
+      FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+    }
+    GROUP BY ?graph
+  }
+  BIND(STRAFTER(STR(?graph), "http://aopwiki.org/graph/") AS ?version)
+}
+ORDER BY ?version
