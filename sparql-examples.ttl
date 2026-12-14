@@ -1,0 +1,363 @@
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix param: <https://w3id.org/snorql/param#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix schema: <https://schema.org/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix snorql: <https://w3id.org/snorql/ns#> .
+@prefix void: <http://rdfs.org/ns/void#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples> a schema:Dataset,
+        snorql:ExampleCollection ;
+    dcterms:license <https://opensource.org/licenses/MIT> ;
+    void:uriSpace "https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/" ;
+    schema:codeRepository <https://github.com/marvinm2/AOP-Wiki_multi-endpoint> ;
+    schema:description "Example SPARQL queries for the multi-version AOP-Wiki RDF endpoint, which holds every quarterly AOP-Wiki release as its own named graph (http://aopwiki.org/graph/YYYY-MM-DD). They answer questions across releases: which versions exist, how counts changed, what was added or removed, and how one AOP or Key Event changed over time."@en ;
+    schema:name "AOP-Wiki multi-version SPARQL examples" ;
+    schema:url <https://aopwiki-multirdf.vhp4safety.nl/sparql> ;
+    snorql:identifierPrefix "AOPMV" .
+
+<https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV001> a sh:SPARQLExecutable,
+        sh:SPARQLSelectExecutable ;
+    rdfs:label "Releases in the endpoint, with their dates"@en ;
+    dcterms:created "2026-12-14"^^xsd:date ;
+    dcterms:creator <https://orcid.org/0000-0003-2230-0840> ;
+    dcterms:identifier "AOPMV001" ;
+    dcterms:license <https://opensource.org/licenses/MIT> ;
+    dcterms:subject <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/Versions> ;
+    rdfs:comment "Lists every AOP-Wiki release this endpoint holds, oldest first, from the version catalogue in the graph <http://aopwiki-multirdf.vhp4safety.nl/metadata>. The endpoint keeps each quarterly release in its own named graph, http://aopwiki.org/graph/YYYY-MM-DD, and the catalogue describes each release as a dataset whose IRI is that graph IRI: owl:versionInfo holds the date as text, dcterms:issued the same date as xsd:date, and dcat:previousVersion points to the release before it. ?graphLoaded checks that the graph holds AOPs. Take the dates for the other examples from here: a release date is not always the first of the quarter (the January 2021 release is 2021-01-03)."@en ;
+    sh:select """PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX dcat: <http://www.w3.org/ns/dcat#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+
+SELECT ?version ?issued ?graph ?previousVersion ?graphLoaded
+WHERE {
+  GRAPH <http://aopwiki-multirdf.vhp4safety.nl/metadata> {
+    <https://aopwiki-multirdf.vhp4safety.nl/#dataset> dcterms:hasVersion ?graph .
+    ?graph owl:versionInfo ?version ;
+           dcterms:issued ?issued .
+    OPTIONAL { ?graph dcat:previousVersion ?previousVersion . }
+  }
+  # The data of a release is in the named graph with the release's IRI.
+  BIND(IF(EXISTS { GRAPH ?graph { ?aop a aopo:AdverseOutcomePathway . } }, "yes", "no") AS ?graphLoaded)
+}
+ORDER BY ?issued""" ;
+    schema:educationalLevel "beginner" ;
+    schema:keywords "DCAT",
+        "catalogue",
+        "named graph",
+        "release",
+        "version" ;
+    schema:target <https://aopwiki-multirdf.vhp4safety.nl/sparql> ;
+    schema:version "1.0.0" ;
+    snorql:expect [ snorql:minResults 30 ] .
+
+<https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV002> a sh:SPARQLExecutable,
+        sh:SPARQLSelectExecutable ;
+    rdfs:label "AOPs, Key Events, KERs and stressors per release"@en ;
+    dcterms:created "2026-12-14"^^xsd:date ;
+    dcterms:creator <https://orcid.org/0000-0003-2230-0840> ;
+    dcterms:identifier "AOPMV002" ;
+    dcterms:license <https://opensource.org/licenses/MIT> ;
+    dcterms:subject <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/Versions> ;
+    rdfs:comment "Counts the AOPs, Key Events, Key Event Relationships and stressors in every release, one row per release. Each release is a named graph (http://aopwiki.org/graph/YYYY-MM-DD), so GRAPH ?graph with GROUP BY ?graph gives one count per release, and the FILTER on the graph IRI leaves out the other graphs of the store (the version catalogue, the examples). Without a GRAPH clause the endpoint reads all graphs as one, and an AOP that is in 30 releases counts once. Each type has its own subquery, because counting four types in one pattern multiplies them. Stressors are nci:C54571."@en ;
+    prov:wasDerivedFrom <https://aopwiki.rdf.bigcat-bioinformatics.org/.well-known/sparql-examples/AOPQ002> ;
+    sh:select """PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX nci: <http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#>
+
+SELECT ?version ?graph ?AOPs ?KEs ?KERs ?stressors
+WHERE {
+  {
+    SELECT ?graph (COUNT(DISTINCT ?aop) AS ?AOPs)
+    WHERE {
+      GRAPH ?graph { ?aop a aopo:AdverseOutcomePathway . }
+      FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+    }
+    GROUP BY ?graph
+  }
+  OPTIONAL {
+    SELECT ?graph (COUNT(DISTINCT ?ke) AS ?KEs)
+    WHERE {
+      GRAPH ?graph { ?ke a aopo:KeyEvent . }
+      FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+    }
+    GROUP BY ?graph
+  }
+  OPTIONAL {
+    SELECT ?graph (COUNT(DISTINCT ?ker) AS ?KERs)
+    WHERE {
+      GRAPH ?graph { ?ker a aopo:KeyEventRelationship . }
+      FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+    }
+    GROUP BY ?graph
+  }
+  OPTIONAL {
+    SELECT ?graph (COUNT(DISTINCT ?stressor) AS ?stressors)
+    WHERE {
+      GRAPH ?graph { ?stressor a nci:C54571 . }
+      FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+    }
+    GROUP BY ?graph
+  }
+  BIND(STRAFTER(STR(?graph), "http://aopwiki.org/graph/") AS ?version)
+}
+ORDER BY ?version""" ;
+    schema:educationalLevel "beginner" ;
+    schema:keywords "count",
+        "named graph",
+        "release",
+        "statistics",
+        "trend" ;
+    schema:target <https://aopwiki-multirdf.vhp4safety.nl/sparql> ;
+    schema:version "1.0.0" ;
+    snorql:expect [ snorql:minResults 30 ] .
+
+<https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV003> a sh:SPARQLExecutable,
+        sh:SPARQLSelectExecutable ;
+    rdfs:label "AOPs added and removed between two releases"@en ;
+    dcterms:created "2026-12-14"^^xsd:date ;
+    dcterms:creator <https://orcid.org/0000-0003-2230-0840> ;
+    dcterms:identifier "AOPMV003" ;
+    dcterms:license <https://opensource.org/licenses/MIT> ;
+    dcterms:subject <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/AOPs> ;
+    rdfs:comment "Compares two releases and lists the AOPs that are in only one of them: \"added\" AOPs are in the newer release and not in the older one, \"removed\" AOPs the other way round. Each release is a named graph, http://aopwiki.org/graph/YYYY-MM-DD, so the two parameters are release dates (see AOPMV001 for the dates) that the query turns into graph IRIs. It reads the AOPs of both graphs and keeps those that FILTER NOT EXISTS does not find in the other graph. The releases do not have to be consecutive. A date that is not a release is an empty graph, and then every AOP of the other release is listed, so check the dates first."@en ;
+    sh:parameter [ a sh:Parameter ;
+            sh:defaultValue "2026-07-01" ;
+            sh:description "Date of a release in the version catalogue, e.g. 2026-07-01."@en ;
+            sh:name "Older release (YYYY-MM-DD)" ;
+            sh:nodeKind sh:IRI ;
+            sh:order 1 ;
+            sh:path param:older_release ;
+            snorql:valueTemplate "http://aopwiki.org/graph/{value}" ;
+            snorql:variable "older" ],
+        [ a sh:Parameter ;
+            sh:defaultValue "2026-10-01" ;
+            sh:description "Date of a release in the version catalogue, e.g. 2026-10-01."@en ;
+            sh:name "Newer release (YYYY-MM-DD)" ;
+            sh:nodeKind sh:IRI ;
+            sh:order 2 ;
+            sh:path param:newer_release ;
+            snorql:valueTemplate "http://aopwiki.org/graph/{value}" ;
+            snorql:variable "newer" ] ;
+    sh:select """PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+
+SELECT ?change ?aop ?title
+WHERE {
+  VALUES ?older { <http://aopwiki.org/graph/2026-07-01> }
+  VALUES ?newer { <http://aopwiki.org/graph/2026-10-01> }
+  # Every AOP of either release ...
+  GRAPH ?graph {
+    ?aop a aopo:AdverseOutcomePathway .
+    OPTIONAL { ?aop dc:title ?title . }
+  }
+  FILTER(?graph = ?older || ?graph = ?newer)
+  # ... that the other release does not have.
+  BIND(IF(?graph = ?newer, ?older, ?newer) AS ?otherGraph)
+  FILTER NOT EXISTS { GRAPH ?otherGraph { ?aop a aopo:AdverseOutcomePathway . } }
+  BIND(IF(?graph = ?newer, "added", "removed") AS ?change)
+}
+ORDER BY ?change ?aop""" ;
+    schema:educationalLevel "intermediate" ;
+    schema:keywords "added",
+        "compare releases",
+        "difference",
+        "named graph",
+        "removed" ;
+    schema:target <https://aopwiki-multirdf.vhp4safety.nl/sparql> ;
+    schema:version "1.0.0" ;
+    snorql:expect [ snorql:minResults 1 ] .
+
+<https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV004> a sh:SPARQLExecutable,
+        sh:SPARQLSelectExecutable ;
+    rdfs:label "Status history of an AOP"@en ;
+    dcterms:created "2026-12-14"^^xsd:date ;
+    dcterms:creator <https://orcid.org/0000-0003-2230-0840> ;
+    dcterms:identifier "AOPMV004" ;
+    dcterms:license <https://opensource.org/licenses/MIT> ;
+    dcterms:subject <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/AOPs> ;
+    rdfs:comment "Shows the status of one AOP in every release that has it, one row per release (named graph). The status is in nci:C25688, which holds both the OECD status and the SAAOP status of an AOP, so one release can list two values; \"(no status)\" means the AOP had none. The rows where ?statuses changes are the status changes. A release is a snapshot, so a change happened between the release before it and the first release that shows it. The default, AOP 17, goes from Under Development (2018) through EAGMST Under Review and EAGMST Approved to WPHA/WNT Endorsed (from the 2022-10-01 release)."@en ;
+    prov:wasDerivedFrom <https://github.com/marvinm2/AOP-Wiki-RDF-dashboard/blob/ab75229585fbde2c8a02129ea841e43c436b1d02/static/data/methodology_notes.json> ;
+    sh:parameter [ a sh:Parameter ;
+            sh:defaultValue "17" ;
+            sh:name "AOP" ;
+            sh:nodeKind sh:IRI ;
+            sh:order 1 ;
+            sh:path param:aop_id ;
+            snorql:autocomplete "aop" ;
+            snorql:valueTemplate "https://identifiers.org/aop/{value}" ;
+            snorql:variable "aop" ] ;
+    sh:select """PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX nci: <http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#>
+
+SELECT ?version ?graph (SAMPLE(?t) AS ?title)
+       (GROUP_CONCAT(DISTINCT ?statusText; separator=" | ") AS ?statuses)
+WHERE {
+  VALUES ?aop { <https://identifiers.org/aop/17> }
+  GRAPH ?graph {
+    ?aop a aopo:AdverseOutcomePathway .
+    OPTIONAL { ?aop dc:title ?t . }
+    OPTIONAL { ?aop nci:C25688 ?status . }
+  }
+  FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+  BIND(STRAFTER(STR(?graph), "http://aopwiki.org/graph/") AS ?version)
+  BIND(COALESCE(STR(?status), "(no status)") AS ?statusText)
+}
+GROUP BY ?version ?graph
+ORDER BY ?version""" ;
+    schema:educationalLevel "beginner" ;
+    schema:keywords "OECD",
+        "SAAOP",
+        "endorsed",
+        "history",
+        "status" ;
+    schema:target <https://aopwiki-multirdf.vhp4safety.nl/sparql> ;
+    schema:version "1.0.0" ;
+    snorql:expect [ snorql:minResults 1 ] .
+
+<https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV005> a sh:SPARQLExecutable,
+        sh:SPARQLSelectExecutable ;
+    rdfs:label "Gene links of a Key Event across releases"@en ;
+    dcterms:created "2026-12-14"^^xsd:date ;
+    dcterms:creator <https://orcid.org/0000-0003-2230-0840> ;
+    dcterms:identifier "AOPMV005" ;
+    dcterms:license <https://opensource.org/licenses/MIT> ;
+    dcterms:subject <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/KeyEvents> ;
+    rdfs:comment "Counts the genes linked to one Key Event (edam:data_1025) in every release that has the Key Event, one row per release (named graph), with their HGNC symbols. A release with 0 has the Key Event but no gene link. These links are not curated in AOP-Wiki: the RDF converter finds gene names in the Key Event's description and maps them to HGNC. So the numbers move when the description is edited (the default, KE 1394, goes from 5 to 29 genes in the 2019-07-01 release, when its description was expanded), and they also move when the converter changes, with no change in AOP-Wiki at all. All releases in this endpoint were converted with one converter version and without the BERN2 text mining that the main AOP-Wiki RDF endpoint uses, so they have fewer gene links than that endpoint, and every release will change at once when the releases are converted again with a newer converter. Compare releases within this endpoint, not with the main endpoint."@en ;
+    sh:parameter [ a sh:Parameter ;
+            sh:defaultValue "1394" ;
+            sh:name "Key Event" ;
+            sh:nodeKind sh:IRI ;
+            sh:order 1 ;
+            sh:path param:ke_id ;
+            snorql:autocomplete "keyEvent" ;
+            snorql:valueTemplate "https://identifiers.org/aop.events/{value}" ;
+            snorql:variable "ke" ] ;
+    sh:select """PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX edam: <http://edamontology.org/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?version ?graph (SAMPLE(?t) AS ?title) (COUNT(DISTINCT ?gene) AS ?geneLinks)
+       (GROUP_CONCAT(DISTINCT ?symbol; separator=", ") AS ?genes)
+WHERE {
+  VALUES ?ke { <https://identifiers.org/aop.events/1394> }
+  GRAPH ?graph {
+    ?ke a aopo:KeyEvent .
+    OPTIONAL { ?ke dc:title ?t . }
+    OPTIONAL {
+      ?ke edam:data_1025 ?gene .
+      OPTIONAL { ?gene rdfs:label ?symbol . }
+    }
+  }
+  FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+  BIND(STRAFTER(STR(?graph), "http://aopwiki.org/graph/") AS ?version)
+}
+GROUP BY ?version ?graph
+ORDER BY ?version""" ;
+    schema:educationalLevel "intermediate" ;
+    schema:keywords "HGNC",
+        "gene",
+        "history",
+        "key event",
+        "text mining" ;
+    schema:target <https://aopwiki-multirdf.vhp4safety.nl/sparql> ;
+    schema:version "1.0.0" ;
+    snorql:expect [ snorql:minResults 1 ] .
+
+<https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV006> a sh:SPARQLExecutable,
+        sh:SPARQLSelectExecutable ;
+    rdfs:label "AOPs modified in a date range, across releases"@en ;
+    dcterms:created "2026-12-14"^^xsd:date ;
+    dcterms:creator <https://orcid.org/0000-0003-2230-0840> ;
+    dcterms:identifier "AOPMV006" ;
+    dcterms:license <https://opensource.org/licenses/MIT> ;
+    dcterms:subject <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/AOPs> ;
+    rdfs:comment "Lists the AOPs with a modification time (dcterms:modified) in a date range, read from every release. Each release only keeps an AOP's last modification time, so an edit that a later edit overwrote is gone from the newest graph but still in the releases in between; reading all graphs finds those edits too. ?firstRelease and ?lastRelease are the first and last release that carry that time; if ?lastRelease is not the newest release, the AOP was edited again later. In every release dcterms:modified is a plain string such as \"2026-06-20T06:05:16\", not an xsd:dateTime, so the query compares STR(?m) with the two dates as text. That works because the values are ISO 8601, and STR() keeps it working if the values are typed in a later conversion. The start date counts, the end date does not: 2026-07-01 as the end takes everything up to 2026-06-30T23:59:59."@en ;
+    prov:wasDerivedFrom <https://aopwiki.rdf.bigcat-bioinformatics.org/.well-known/sparql-examples/AOPQ045> ;
+    sh:parameter [ a sh:Parameter ;
+            sh:datatype xsd:string ;
+            sh:defaultValue "2026-04-01" ;
+            sh:name "Modified from (YYYY-MM-DD, included)" ;
+            sh:order 1 ;
+            sh:path param:modified_from ],
+        [ a sh:Parameter ;
+            sh:datatype xsd:string ;
+            sh:defaultValue "2026-07-01" ;
+            sh:name "Modified before (YYYY-MM-DD, not included)" ;
+            sh:order 2 ;
+            sh:path param:modified_before ] ;
+    sh:select """PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+
+SELECT ?aop (SAMPLE(?t) AS ?title) ?modified
+       (MIN(?version) AS ?firstRelease) (MAX(?version) AS ?lastRelease)
+WHERE {
+  VALUES ?modified_from { "2026-04-01" }
+  VALUES ?modified_before { "2026-07-01" }
+  GRAPH ?graph {
+    ?aop a aopo:AdverseOutcomePathway ;
+         dcterms:modified ?m .
+    OPTIONAL { ?aop dc:title ?t . }
+  }
+  FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+  # dcterms:modified is a plain string: compare its text.
+  BIND(STR(?m) AS ?modified)
+  FILTER(?modified >= ?modified_from && ?modified < ?modified_before)
+  BIND(STRAFTER(STR(?graph), "http://aopwiki.org/graph/") AS ?version)
+}
+GROUP BY ?aop ?modified
+ORDER BY ?modified ?aop""" ;
+    schema:educationalLevel "intermediate" ;
+    schema:keywords "date",
+        "date range",
+        "dateTime",
+        "history",
+        "modified" ;
+    schema:target <https://aopwiki-multirdf.vhp4safety.nl/sparql> ;
+    schema:version "1.0.0" ;
+    snorql:expect [ snorql:minResults 1 ] .
+
+skos:ConceptScheme rdfs:label "concept scheme"@en .
+
+<https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/KeyEvents> a skos:Concept ;
+    skos:inScheme <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/> ;
+    skos:prefLabel "Key Events over time"@en ;
+    sh:order 3 .
+
+schema:Dataset rdfs:label "dataset"@en .
+
+schema:Person rdfs:label "person"@en .
+
+snorql:ExampleCollection rdfs:label "example collection"@en .
+
+<https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/Versions> a skos:Concept ;
+    skos:inScheme <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/> ;
+    skos:prefLabel "Versions"@en ;
+    sh:order 1 .
+
+skos:Concept rdfs:label "concept"@en .
+
+<https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/> a skos:ConceptScheme ;
+    skos:prefLabel "Categories of the AOP-Wiki multi-version SPARQL examples"@en .
+
+<https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/AOPs> a skos:Concept ;
+    skos:inScheme <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/> ;
+    skos:prefLabel "AOPs over time"@en ;
+    sh:order 2 .
+
+sh:Parameter rdfs:label "parameter"@en .
+
+sh:SPARQLExecutable rdfs:label "SPARQL executable"@en .
+
+sh:SPARQLSelectExecutable rdfs:label "SPARQL SELECT executable"@en .
+
+<https://orcid.org/0000-0003-2230-0840> a schema:Person ;
+    schema:name "Marvin Martens" ;
+    schema:sameAs <https://github.com/marvinm2> .
+

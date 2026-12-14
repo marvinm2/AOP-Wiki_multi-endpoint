@@ -1,0 +1,30 @@
+# title: Gene links of a Key Event across releases
+# category: Key Events over time
+# description: Counts the genes linked to one Key Event (edam:data_1025) in every release that has the Key Event, one row per release (named graph), with their HGNC symbols. A release with 0 has the Key Event but no gene link. These links are not curated in AOP-Wiki: the RDF converter finds gene names in the Key Event's description and maps them to HGNC. So the numbers move when the description is edited (the default, KE 1394, goes from 5 to 29 genes in the 2019-07-01 release, when its description was expanded), and they also move when the converter changes, with no change in AOP-Wiki at all. All releases in this endpoint were converted with one converter version and without the BERN2 text mining that the main AOP-Wiki RDF endpoint uses, so they have fewer gene links than that endpoint, and every release will change at once when the releases are converted again with a newer converter. Compare releases within this endpoint, not with the main endpoint.
+# param: ke_id|autocomplete:keyEvent|1394|Key Event
+#
+# AOPMV005 version 1.0.0, https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV005
+# Generated from examples/ke-gene-links-over-time.ttl in marvinm2/AOP-Wiki_multi-endpoint at e503e2e7fed0; edit the .ttl file, not this one.
+
+PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX edam: <http://edamontology.org/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?version ?graph (SAMPLE(?t) AS ?title) (COUNT(DISTINCT ?gene) AS ?geneLinks)
+       (GROUP_CONCAT(DISTINCT ?symbol; separator=", ") AS ?genes)
+WHERE {
+  VALUES ?ke { <https://identifiers.org/aop.events/{{ke_id}}> }
+  GRAPH ?graph {
+    ?ke a aopo:KeyEvent .
+    OPTIONAL { ?ke dc:title ?t . }
+    OPTIONAL {
+      ?ke edam:data_1025 ?gene .
+      OPTIONAL { ?gene rdfs:label ?symbol . }
+    }
+  }
+  FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+  BIND(STRAFTER(STR(?graph), "http://aopwiki.org/graph/") AS ?version)
+}
+GROUP BY ?version ?graph
+ORDER BY ?version

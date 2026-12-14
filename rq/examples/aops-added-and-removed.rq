@@ -1,0 +1,28 @@
+# title: AOPs added and removed between two releases
+# category: AOPs over time
+# description: Compares two releases and lists the AOPs that are in only one of them: "added" AOPs are in the newer release and not in the older one, "removed" AOPs the other way round. Each release is a named graph, http://aopwiki.org/graph/YYYY-MM-DD, so the two parameters are release dates (see AOPMV001 for the dates) that the query turns into graph IRIs. It reads the AOPs of both graphs and keeps those that FILTER NOT EXISTS does not find in the other graph. The releases do not have to be consecutive. A date that is not a release is an empty graph, and then every AOP of the other release is listed, so check the dates first.
+# param: older_release|string|2026-07-01|Older release (YYYY-MM-DD)
+# param: newer_release|string|2026-10-01|Newer release (YYYY-MM-DD)
+#
+# AOPMV003 version 1.0.0, https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV003
+# Generated from examples/aops-added-and-removed.ttl in marvinm2/AOP-Wiki_multi-endpoint at e503e2e7fed0; edit the .ttl file, not this one.
+
+PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+
+SELECT ?change ?aop ?title
+WHERE {
+  VALUES ?older { <http://aopwiki.org/graph/{{older_release}}> }
+  VALUES ?newer { <http://aopwiki.org/graph/{{newer_release}}> }
+  # Every AOP of either release ...
+  GRAPH ?graph {
+    ?aop a aopo:AdverseOutcomePathway .
+    OPTIONAL { ?aop dc:title ?title . }
+  }
+  FILTER(?graph = ?older || ?graph = ?newer)
+  # ... that the other release does not have.
+  BIND(IF(?graph = ?newer, ?older, ?newer) AS ?otherGraph)
+  FILTER NOT EXISTS { GRAPH ?otherGraph { ?aop a aopo:AdverseOutcomePathway . } }
+  BIND(IF(?graph = ?newer, "added", "removed") AS ?change)
+}
+ORDER BY ?change ?aop

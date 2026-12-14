@@ -1,0 +1,46 @@
+{
+ "id": "AOPMV002",
+ "iri": "https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV002",
+ "label": "AOPs, Key Events, KERs and stressors per release",
+ "description": "Counts the AOPs, Key Events, Key Event Relationships and stressors in every release, one row per release. Each release is a named graph (http://aopwiki.org/graph/YYYY-MM-DD), so GRAPH ?graph with GROUP BY ?graph gives one count per release, and the FILTER on the graph IRI leaves out the other graphs of the store (the version catalogue, the examples). Without a GRAPH clause the endpoint reads all graphs as one, and an AOP that is in 30 releases counts once. Each type has its own subquery, because counting four types in one pattern multiplies them. Stressors are nci:C54571.",
+ "version": "1.0.0",
+ "created": "2026-12-14",
+ "modified": "2026-12-14",
+ "creators": [
+  {
+   "iri": "https://orcid.org/0000-0003-2230-0840",
+   "name": "Marvin Martens"
+  }
+ ],
+ "contributors": [],
+ "license": "https://opensource.org/licenses/MIT",
+ "categories": [
+  "https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/Versions"
+ ],
+ "keywords": [
+  "count",
+  "named graph",
+  "release",
+  "statistics",
+  "trend"
+ ],
+ "level": "beginner",
+ "target": "https://aopwiki-multirdf.vhp4safety.nl/sparql",
+ "federatesWith": [],
+ "references": [],
+ "derivedFrom": [
+  "https://aopwiki.rdf.bigcat-bioinformatics.org/.well-known/sparql-examples/AOPQ002"
+ ],
+ "testedAgainst": null,
+ "deprecated": false,
+ "replacedBy": null,
+ "queryType": "select",
+ "query": "PREFIX aopo: <http://aopkb.org/aop_ontology#>\nPREFIX nci: <http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#>\n\nSELECT ?version ?graph ?AOPs ?KEs ?KERs ?stressors\nWHERE {\n  {\n    SELECT ?graph (COUNT(DISTINCT ?aop) AS ?AOPs)\n    WHERE {\n      GRAPH ?graph { ?aop a aopo:AdverseOutcomePathway . }\n      FILTER(STRSTARTS(STR(?graph), \"http://aopwiki.org/graph/\"))\n    }\n    GROUP BY ?graph\n  }\n  OPTIONAL {\n    SELECT ?graph (COUNT(DISTINCT ?ke) AS ?KEs)\n    WHERE {\n      GRAPH ?graph { ?ke a aopo:KeyEvent . }\n      FILTER(STRSTARTS(STR(?graph), \"http://aopwiki.org/graph/\"))\n    }\n    GROUP BY ?graph\n  }\n  OPTIONAL {\n    SELECT ?graph (COUNT(DISTINCT ?ker) AS ?KERs)\n    WHERE {\n      GRAPH ?graph { ?ker a aopo:KeyEventRelationship . }\n      FILTER(STRSTARTS(STR(?graph), \"http://aopwiki.org/graph/\"))\n    }\n    GROUP BY ?graph\n  }\n  OPTIONAL {\n    SELECT ?graph (COUNT(DISTINCT ?stressor) AS ?stressors)\n    WHERE {\n      GRAPH ?graph { ?stressor a nci:C54571 . }\n      FILTER(STRSTARTS(STR(?graph), \"http://aopwiki.org/graph/\"))\n    }\n    GROUP BY ?graph\n  }\n  BIND(STRAFTER(STR(?graph), \"http://aopwiki.org/graph/\") AS ?version)\n}\nORDER BY ?version",
+ "params": [],
+ "expect": {
+  "minResults": 30
+ },
+ "path": "examples/entity-counts-per-release.ttl",
+ "aliases": [],
+ "commit": "e503e2e7fed0a03a3649ee372c7cdfc1954347d5"
+}

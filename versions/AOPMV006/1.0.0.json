@@ -1,0 +1,73 @@
+{
+ "id": "AOPMV006",
+ "iri": "https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV006",
+ "label": "AOPs modified in a date range, across releases",
+ "description": "Lists the AOPs with a modification time (dcterms:modified) in a date range, read from every release. Each release only keeps an AOP's last modification time, so an edit that a later edit overwrote is gone from the newest graph but still in the releases in between; reading all graphs finds those edits too. ?firstRelease and ?lastRelease are the first and last release that carry that time; if ?lastRelease is not the newest release, the AOP was edited again later. In every release dcterms:modified is a plain string such as \"2026-06-20T06:05:16\", not an xsd:dateTime, so the query compares STR(?m) with the two dates as text. That works because the values are ISO 8601, and STR() keeps it working if the values are typed in a later conversion. The start date counts, the end date does not: 2026-07-01 as the end takes everything up to 2026-06-30T23:59:59.",
+ "version": "1.0.0",
+ "created": "2026-12-14",
+ "modified": "2026-12-14",
+ "creators": [
+  {
+   "iri": "https://orcid.org/0000-0003-2230-0840",
+   "name": "Marvin Martens"
+  }
+ ],
+ "contributors": [],
+ "license": "https://opensource.org/licenses/MIT",
+ "categories": [
+  "https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/AOPs"
+ ],
+ "keywords": [
+  "date",
+  "date range",
+  "dateTime",
+  "history",
+  "modified"
+ ],
+ "level": "intermediate",
+ "target": "https://aopwiki-multirdf.vhp4safety.nl/sparql",
+ "federatesWith": [],
+ "references": [],
+ "derivedFrom": [
+  "https://aopwiki.rdf.bigcat-bioinformatics.org/.well-known/sparql-examples/AOPQ045"
+ ],
+ "testedAgainst": null,
+ "deprecated": false,
+ "replacedBy": null,
+ "queryType": "select",
+ "query": "PREFIX aopo: <http://aopkb.org/aop_ontology#>\nPREFIX dc: <http://purl.org/dc/elements/1.1/>\nPREFIX dcterms: <http://purl.org/dc/terms/>\n\nSELECT ?aop (SAMPLE(?t) AS ?title) ?modified\n       (MIN(?version) AS ?firstRelease) (MAX(?version) AS ?lastRelease)\nWHERE {\n  VALUES ?modified_from { \"2026-04-01\" }\n  VALUES ?modified_before { \"2026-07-01\" }\n  GRAPH ?graph {\n    ?aop a aopo:AdverseOutcomePathway ;\n         dcterms:modified ?m .\n    OPTIONAL { ?aop dc:title ?t . }\n  }\n  FILTER(STRSTARTS(STR(?graph), \"http://aopwiki.org/graph/\"))\n  # dcterms:modified is a plain string: compare its text.\n  BIND(STR(?m) AS ?modified)\n  FILTER(?modified >= ?modified_from && ?modified < ?modified_before)\n  BIND(STRAFTER(STR(?graph), \"http://aopwiki.org/graph/\") AS ?version)\n}\nGROUP BY ?aop ?modified\nORDER BY ?modified ?aop",
+ "params": [
+  {
+   "name": "modified_from",
+   "variable": "modified_from",
+   "label": "Modified from (YYYY-MM-DD, included)",
+   "description": null,
+   "order": 1,
+   "kind": "literal",
+   "valueTemplate": null,
+   "default": "2026-04-01",
+   "optional": false,
+   "autocomplete": null,
+   "options": null
+  },
+  {
+   "name": "modified_before",
+   "variable": "modified_before",
+   "label": "Modified before (YYYY-MM-DD, not included)",
+   "description": null,
+   "order": 2,
+   "kind": "literal",
+   "valueTemplate": null,
+   "default": "2026-07-01",
+   "optional": false,
+   "autocomplete": null,
+   "options": null
+  }
+ ],
+ "expect": {
+  "minResults": 1
+ },
+ "path": "examples/aops-modified-in-date-range.ttl",
+ "aliases": [],
+ "commit": "e503e2e7fed0a03a3649ee372c7cdfc1954347d5"
+}

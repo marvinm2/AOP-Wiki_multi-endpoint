@@ -1,0 +1,54 @@
+{
+ "schema": 1,
+ "examples": {
+  "AOPMV001": [
+   {
+    "version": "1.0.0",
+    "commit": "e503e2e7fed0a03a3649ee372c7cdfc1954347d5",
+    "date": "2026-12-14",
+    "path": "examples/version-catalogue.ttl"
+   }
+  ],
+  "AOPMV002": [
+   {
+    "version": "1.0.0",
+    "commit": "e503e2e7fed0a03a3649ee372c7cdfc1954347d5",
+    "date": "2026-12-14",
+    "path": "examples/entity-counts-per-release.ttl"
+   }
+  ],
+  "AOPMV003": [
+   {
+    "version": "1.0.0",
+    "commit": "e503e2e7fed0a03a3649ee372c7cdfc1954347d5",
+    "date": "2026-12-14",
+    "path": "examples/aops-added-and-removed.ttl"
+   }
+  ],
+  "AOPMV004": [
+   {
+    "version": "1.0.0",
+    "commit": "e503e2e7fed0a03a3649ee372c7cdfc1954347d5",
+    "date": "2026-12-14",
+    "path": "examples/aop-status-history.ttl"
+   }
+  ],
+  "AOPMV005": [
+   {
+    "version": "1.0.0",
+    "commit": "e503e2e7fed0a03a3649ee372c7cdfc1954347d5",
+    "date": "2026-12-14",
+    "path": "examples/ke-gene-links-over-time.ttl"
+   }
+  ],
+  "AOPMV006": [
+   {
+    "version": "1.0.0",
+    "commit": "e503e2e7fed0a03a3649ee372c7cdfc1954347d5",
+    "date": "2026-12-14",
+    "path": "examples/aops-modified-in-date-range.ttl"
+   }
+  ]
+ },
+ "releases": {}
+}

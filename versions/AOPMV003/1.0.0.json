@@ -1,0 +1,71 @@
+{
+ "id": "AOPMV003",
+ "iri": "https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV003",
+ "label": "AOPs added and removed between two releases",
+ "description": "Compares two releases and lists the AOPs that are in only one of them: \"added\" AOPs are in the newer release and not in the older one, \"removed\" AOPs the other way round. Each release is a named graph, http://aopwiki.org/graph/YYYY-MM-DD, so the two parameters are release dates (see AOPMV001 for the dates) that the query turns into graph IRIs. It reads the AOPs of both graphs and keeps those that FILTER NOT EXISTS does not find in the other graph. The releases do not have to be consecutive. A date that is not a release is an empty graph, and then every AOP of the other release is listed, so check the dates first.",
+ "version": "1.0.0",
+ "created": "2026-12-14",
+ "modified": "2026-12-14",
+ "creators": [
+  {
+   "iri": "https://orcid.org/0000-0003-2230-0840",
+   "name": "Marvin Martens"
+  }
+ ],
+ "contributors": [],
+ "license": "https://opensource.org/licenses/MIT",
+ "categories": [
+  "https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/AOPs"
+ ],
+ "keywords": [
+  "added",
+  "compare releases",
+  "difference",
+  "named graph",
+  "removed"
+ ],
+ "level": "intermediate",
+ "target": "https://aopwiki-multirdf.vhp4safety.nl/sparql",
+ "federatesWith": [],
+ "references": [],
+ "derivedFrom": [],
+ "testedAgainst": null,
+ "deprecated": false,
+ "replacedBy": null,
+ "queryType": "select",
+ "query": "PREFIX aopo: <http://aopkb.org/aop_ontology#>\nPREFIX dc: <http://purl.org/dc/elements/1.1/>\n\nSELECT ?change ?aop ?title\nWHERE {\n  VALUES ?older { <http://aopwiki.org/graph/2026-07-01> }\n  VALUES ?newer { <http://aopwiki.org/graph/2026-10-01> }\n  # Every AOP of either release ...\n  GRAPH ?graph {\n    ?aop a aopo:AdverseOutcomePathway .\n    OPTIONAL { ?aop dc:title ?title . }\n  }\n  FILTER(?graph = ?older || ?graph = ?newer)\n  # ... that the other release does not have.\n  BIND(IF(?graph = ?newer, ?older, ?newer) AS ?otherGraph)\n  FILTER NOT EXISTS { GRAPH ?otherGraph { ?aop a aopo:AdverseOutcomePathway . } }\n  BIND(IF(?graph = ?newer, \"added\", \"removed\") AS ?change)\n}\nORDER BY ?change ?aop",
+ "params": [
+  {
+   "name": "older_release",
+   "variable": "older",
+   "label": "Older release (YYYY-MM-DD)",
+   "description": "Date of a release in the version catalogue, e.g. 2026-07-01.",
+   "order": 1,
+   "kind": "iri",
+   "valueTemplate": "http://aopwiki.org/graph/{value}",
+   "default": "2026-07-01",
+   "optional": false,
+   "autocomplete": null,
+   "options": null
+  },
+  {
+   "name": "newer_release",
+   "variable": "newer",
+   "label": "Newer release (YYYY-MM-DD)",
+   "description": "Date of a release in the version catalogue, e.g. 2026-10-01.",
+   "order": 2,
+   "kind": "iri",
+   "valueTemplate": "http://aopwiki.org/graph/{value}",
+   "default": "2026-10-01",
+   "optional": false,
+   "autocomplete": null,
+   "options": null
+  }
+ ],
+ "expect": {
+  "minResults": 1
+ },
+ "path": "examples/aops-added-and-removed.ttl",
+ "aliases": [],
+ "commit": "e503e2e7fed0a03a3649ee372c7cdfc1954347d5"
+}

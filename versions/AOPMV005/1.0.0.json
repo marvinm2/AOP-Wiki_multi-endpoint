@@ -1,0 +1,58 @@
+{
+ "id": "AOPMV005",
+ "iri": "https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV005",
+ "label": "Gene links of a Key Event across releases",
+ "description": "Counts the genes linked to one Key Event (edam:data_1025) in every release that has the Key Event, one row per release (named graph), with their HGNC symbols. A release with 0 has the Key Event but no gene link. These links are not curated in AOP-Wiki: the RDF converter finds gene names in the Key Event's description and maps them to HGNC. So the numbers move when the description is edited (the default, KE 1394, goes from 5 to 29 genes in the 2019-07-01 release, when its description was expanded), and they also move when the converter changes, with no change in AOP-Wiki at all. All releases in this endpoint were converted with one converter version and without the BERN2 text mining that the main AOP-Wiki RDF endpoint uses, so they have fewer gene links than that endpoint, and every release will change at once when the releases are converted again with a newer converter. Compare releases within this endpoint, not with the main endpoint.",
+ "version": "1.0.0",
+ "created": "2026-12-14",
+ "modified": "2026-12-14",
+ "creators": [
+  {
+   "iri": "https://orcid.org/0000-0003-2230-0840",
+   "name": "Marvin Martens"
+  }
+ ],
+ "contributors": [],
+ "license": "https://opensource.org/licenses/MIT",
+ "categories": [
+  "https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/KeyEvents"
+ ],
+ "keywords": [
+  "gene",
+  "HGNC",
+  "history",
+  "key event",
+  "text mining"
+ ],
+ "level": "intermediate",
+ "target": "https://aopwiki-multirdf.vhp4safety.nl/sparql",
+ "federatesWith": [],
+ "references": [],
+ "derivedFrom": [],
+ "testedAgainst": null,
+ "deprecated": false,
+ "replacedBy": null,
+ "queryType": "select",
+ "query": "PREFIX aopo: <http://aopkb.org/aop_ontology#>\nPREFIX dc: <http://purl.org/dc/elements/1.1/>\nPREFIX edam: <http://edamontology.org/>\nPREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>\n\nSELECT ?version ?graph (SAMPLE(?t) AS ?title) (COUNT(DISTINCT ?gene) AS ?geneLinks)\n       (GROUP_CONCAT(DISTINCT ?symbol; separator=\", \") AS ?genes)\nWHERE {\n  VALUES ?ke { <https://identifiers.org/aop.events/1394> }\n  GRAPH ?graph {\n    ?ke a aopo:KeyEvent .\n    OPTIONAL { ?ke dc:title ?t . }\n    OPTIONAL {\n      ?ke edam:data_1025 ?gene .\n      OPTIONAL { ?gene rdfs:label ?symbol . }\n    }\n  }\n  FILTER(STRSTARTS(STR(?graph), \"http://aopwiki.org/graph/\"))\n  BIND(STRAFTER(STR(?graph), \"http://aopwiki.org/graph/\") AS ?version)\n}\nGROUP BY ?version ?graph\nORDER BY ?version",
+ "params": [
+  {
+   "name": "ke_id",
+   "variable": "ke",
+   "label": "Key Event",
+   "description": null,
+   "order": 1,
+   "kind": "iri",
+   "valueTemplate": "https://identifiers.org/aop.events/{value}",
+   "default": "1394",
+   "optional": false,
+   "autocomplete": "keyEvent",
+   "options": null
+  }
+ ],
+ "expect": {
+  "minResults": 1
+ },
+ "path": "examples/ke-gene-links-over-time.ttl",
+ "aliases": [],
+ "commit": "e503e2e7fed0a03a3649ee372c7cdfc1954347d5"
+}

@@ -1,0 +1,60 @@
+{
+ "id": "AOPMV004",
+ "iri": "https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV004",
+ "label": "Status history of an AOP",
+ "description": "Shows the status of one AOP in every release that has it, one row per release (named graph). The status is in nci:C25688, which holds both the OECD status and the SAAOP status of an AOP, so one release can list two values; \"(no status)\" means the AOP had none. The rows where ?statuses changes are the status changes. A release is a snapshot, so a change happened between the release before it and the first release that shows it. The default, AOP 17, goes from Under Development (2018) through EAGMST Under Review and EAGMST Approved to WPHA/WNT Endorsed (from the 2022-10-01 release).",
+ "version": "1.0.0",
+ "created": "2026-12-14",
+ "modified": "2026-12-14",
+ "creators": [
+  {
+   "iri": "https://orcid.org/0000-0003-2230-0840",
+   "name": "Marvin Martens"
+  }
+ ],
+ "contributors": [],
+ "license": "https://opensource.org/licenses/MIT",
+ "categories": [
+  "https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/AOPs"
+ ],
+ "keywords": [
+  "endorsed",
+  "history",
+  "OECD",
+  "SAAOP",
+  "status"
+ ],
+ "level": "beginner",
+ "target": "https://aopwiki-multirdf.vhp4safety.nl/sparql",
+ "federatesWith": [],
+ "references": [],
+ "derivedFrom": [
+  "https://github.com/marvinm2/AOP-Wiki-RDF-dashboard/blob/ab75229585fbde2c8a02129ea841e43c436b1d02/static/data/methodology_notes.json"
+ ],
+ "testedAgainst": null,
+ "deprecated": false,
+ "replacedBy": null,
+ "queryType": "select",
+ "query": "PREFIX aopo: <http://aopkb.org/aop_ontology#>\nPREFIX dc: <http://purl.org/dc/elements/1.1/>\nPREFIX nci: <http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#>\n\nSELECT ?version ?graph (SAMPLE(?t) AS ?title)\n       (GROUP_CONCAT(DISTINCT ?statusText; separator=\" | \") AS ?statuses)\nWHERE {\n  VALUES ?aop { <https://identifiers.org/aop/17> }\n  GRAPH ?graph {\n    ?aop a aopo:AdverseOutcomePathway .\n    OPTIONAL { ?aop dc:title ?t . }\n    OPTIONAL { ?aop nci:C25688 ?status . }\n  }\n  FILTER(STRSTARTS(STR(?graph), \"http://aopwiki.org/graph/\"))\n  BIND(STRAFTER(STR(?graph), \"http://aopwiki.org/graph/\") AS ?version)\n  BIND(COALESCE(STR(?status), \"(no status)\") AS ?statusText)\n}\nGROUP BY ?version ?graph\nORDER BY ?version",
+ "params": [
+  {
+   "name": "aop_id",
+   "variable": "aop",
+   "label": "AOP",
+   "description": null,
+   "order": 1,
+   "kind": "iri",
+   "valueTemplate": "https://identifiers.org/aop/{value}",
+   "default": "17",
+   "optional": false,
+   "autocomplete": "aop",
+   "options": null
+  }
+ ],
+ "expect": {
+  "minResults": 1
+ },
+ "path": "examples/aop-status-history.ttl",
+ "aliases": [],
+ "commit": "e503e2e7fed0a03a3649ee372c7cdfc1954347d5"
+}

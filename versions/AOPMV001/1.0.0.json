@@ -1,0 +1,44 @@
+{
+ "id": "AOPMV001",
+ "iri": "https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV001",
+ "label": "Releases in the endpoint, with their dates",
+ "description": "Lists every AOP-Wiki release this endpoint holds, oldest first, from the version catalogue in the graph <http://aopwiki-multirdf.vhp4safety.nl/metadata>. The endpoint keeps each quarterly release in its own named graph, http://aopwiki.org/graph/YYYY-MM-DD, and the catalogue describes each release as a dataset whose IRI is that graph IRI: owl:versionInfo holds the date as text, dcterms:issued the same date as xsd:date, and dcat:previousVersion points to the release before it. ?graphLoaded checks that the graph holds AOPs. Take the dates for the other examples from here: a release date is not always the first of the quarter (the January 2021 release is 2021-01-03).",
+ "version": "1.0.0",
+ "created": "2026-12-14",
+ "modified": "2026-12-14",
+ "creators": [
+  {
+   "iri": "https://orcid.org/0000-0003-2230-0840",
+   "name": "Marvin Martens"
+  }
+ ],
+ "contributors": [],
+ "license": "https://opensource.org/licenses/MIT",
+ "categories": [
+  "https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/Versions"
+ ],
+ "keywords": [
+  "catalogue",
+  "DCAT",
+  "named graph",
+  "release",
+  "version"
+ ],
+ "level": "beginner",
+ "target": "https://aopwiki-multirdf.vhp4safety.nl/sparql",
+ "federatesWith": [],
+ "references": [],
+ "derivedFrom": [],
+ "testedAgainst": null,
+ "deprecated": false,
+ "replacedBy": null,
+ "queryType": "select",
+ "query": "PREFIX aopo: <http://aopkb.org/aop_ontology#>\nPREFIX dcat: <http://www.w3.org/ns/dcat#>\nPREFIX dcterms: <http://purl.org/dc/terms/>\nPREFIX owl: <http://www.w3.org/2002/07/owl#>\n\nSELECT ?version ?issued ?graph ?previousVersion ?graphLoaded\nWHERE {\n  GRAPH <http://aopwiki-multirdf.vhp4safety.nl/metadata> {\n    <https://aopwiki-multirdf.vhp4safety.nl/#dataset> dcterms:hasVersion ?graph .\n    ?graph owl:versionInfo ?version ;\n           dcterms:issued ?issued .\n    OPTIONAL { ?graph dcat:previousVersion ?previousVersion . }\n  }\n  # The data of a release is in the named graph with the release's IRI.\n  BIND(IF(EXISTS { GRAPH ?graph { ?aop a aopo:AdverseOutcomePathway . } }, \"yes\", \"no\") AS ?graphLoaded)\n}\nORDER BY ?issued",
+ "params": [],
+ "expect": {
+  "minResults": 30
+ },
+ "path": "examples/version-catalogue.ttl",
+ "aliases": [],
+ "commit": "e503e2e7fed0a03a3649ee372c7cdfc1954347d5"
+}

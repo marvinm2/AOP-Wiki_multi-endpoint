@@ -1,0 +1,24 @@
+# title: Releases in the endpoint, with their dates
+# category: Versions
+# description: Lists every AOP-Wiki release this endpoint holds, oldest first, from the version catalogue in the graph <http://aopwiki-multirdf.vhp4safety.nl/metadata>. The endpoint keeps each quarterly release in its own named graph, http://aopwiki.org/graph/YYYY-MM-DD, and the catalogue describes each release as a dataset whose IRI is that graph IRI: owl:versionInfo holds the date as text, dcterms:issued the same date as xsd:date, and dcat:previousVersion points to the release before it. ?graphLoaded checks that the graph holds AOPs. Take the dates for the other examples from here: a release date is not always the first of the quarter (the January 2021 release is 2021-01-03).
+#
+# AOPMV001 version 1.0.0, https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV001
+# Generated from examples/version-catalogue.ttl in marvinm2/AOP-Wiki_multi-endpoint at e503e2e7fed0; edit the .ttl file, not this one.
+
+PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX dcat: <http://www.w3.org/ns/dcat#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX owl: <http://www.w3.org/2002/07/owl#>
+
+SELECT ?version ?issued ?graph ?previousVersion ?graphLoaded
+WHERE {
+  GRAPH <http://aopwiki-multirdf.vhp4safety.nl/metadata> {
+    <https://aopwiki-multirdf.vhp4safety.nl/#dataset> dcterms:hasVersion ?graph .
+    ?graph owl:versionInfo ?version ;
+           dcterms:issued ?issued .
+    OPTIONAL { ?graph dcat:previousVersion ?previousVersion . }
+  }
+  # The data of a release is in the named graph with the release's IRI.
+  BIND(IF(EXISTS { GRAPH ?graph { ?aop a aopo:AdverseOutcomePathway . } }, "yes", "no") AS ?graphLoaded)
+}
+ORDER BY ?issued

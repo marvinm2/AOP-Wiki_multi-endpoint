@@ -1,0 +1,27 @@
+# title: Status history of an AOP
+# category: AOPs over time
+# description: Shows the status of one AOP in every release that has it, one row per release (named graph). The status is in nci:C25688, which holds both the OECD status and the SAAOP status of an AOP, so one release can list two values; "(no status)" means the AOP had none. The rows where ?statuses changes are the status changes. A release is a snapshot, so a change happened between the release before it and the first release that shows it. The default, AOP 17, goes from Under Development (2018) through EAGMST Under Review and EAGMST Approved to WPHA/WNT Endorsed (from the 2022-10-01 release).
+# param: aop_id|autocomplete:aop|17|AOP
+#
+# AOPMV004 version 1.0.0, https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/AOPMV004
+# Generated from examples/aop-status-history.ttl in marvinm2/AOP-Wiki_multi-endpoint at e503e2e7fed0; edit the .ttl file, not this one.
+
+PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX nci: <http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#>
+
+SELECT ?version ?graph (SAMPLE(?t) AS ?title)
+       (GROUP_CONCAT(DISTINCT ?statusText; separator=" | ") AS ?statuses)
+WHERE {
+  VALUES ?aop { <https://identifiers.org/aop/{{aop_id}}> }
+  GRAPH ?graph {
+    ?aop a aopo:AdverseOutcomePathway .
+    OPTIONAL { ?aop dc:title ?t . }
+    OPTIONAL { ?aop nci:C25688 ?status . }
+  }
+  FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+  BIND(STRAFTER(STR(?graph), "http://aopwiki.org/graph/") AS ?version)
+  BIND(COALESCE(STR(?status), "(no status)") AS ?statusText)
+}
+GROUP BY ?version ?graph
+ORDER BY ?version
