@@ -1,0 +1,17 @@
+@prefix mvcat: <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+# Categories of the examples in examples/. A query editor builds its tree of
+# examples from these, in sh:order. An example names its category with
+# dcterms:subject.
+
+mvcat: a skos:ConceptScheme ;
+    skos:prefLabel "Categories of the AOP-Wiki multi-version SPARQL examples"@en .
+
+mvcat:Versions a skos:Concept ; skos:inScheme mvcat: ; sh:order 1 ;
+    skos:prefLabel "Versions"@en .
+mvcat:AOPs a skos:Concept ; skos:inScheme mvcat: ; sh:order 2 ;
+    skos:prefLabel "AOPs over time"@en .
+mvcat:KeyEvents a skos:Concept ; skos:inScheme mvcat: ; sh:order 3 ;
+    skos:prefLabel "Key Events over time"@en .

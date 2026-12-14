@@ -1,0 +1,51 @@
+@prefix aopmv: <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix mvcat: <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/> .
+@prefix param: <https://w3id.org/snorql/param#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix schema: <https://schema.org/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix snorql: <https://w3id.org/snorql/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+aopmv:AOPMV005 a sh:SPARQLExecutable, sh:SPARQLSelectExecutable ;
+    dcterms:identifier "AOPMV005" ;
+    rdfs:label "Gene links of a Key Event across releases"@en ;
+    rdfs:comment "Counts the genes linked to one Key Event (edam:data_1025) in every release that has the Key Event, one row per release (named graph), with their HGNC symbols. A release with 0 has the Key Event but no gene link. These links are not curated in AOP-Wiki: the RDF converter finds gene names in the Key Event's description and maps them to HGNC. So the numbers move when the description is edited (the default, KE 1394, goes from 5 to 29 genes in the 2019-07-01 release, when its description was expanded), and they also move when the converter changes, with no change in AOP-Wiki at all. All releases in this endpoint were converted with one converter version and without the BERN2 text mining that the main AOP-Wiki RDF endpoint uses, so they have fewer gene links than that endpoint, and every release will change at once when the releases are converted again with a newer converter. Compare releases within this endpoint, not with the main endpoint."@en ;
+    schema:version "1.0.0" ;
+    dcterms:created "2026-12-14"^^xsd:date ;
+    dcterms:creator <https://orcid.org/0000-0003-2230-0840> ;
+    dcterms:license <https://opensource.org/licenses/MIT> ;
+    dcterms:subject mvcat:KeyEvents ;
+    schema:keywords "gene", "HGNC", "key event", "text mining", "history" ;
+    schema:educationalLevel "intermediate" ;
+    schema:target <https://aopwiki-multirdf.vhp4safety.nl/sparql> ;
+    snorql:expect [ snorql:minResults 1 ] ;
+    sh:parameter [ a sh:Parameter ; sh:path param:ke_id ;
+        snorql:variable "ke" ;
+        sh:name "Key Event" ; sh:order 1 ;
+        sh:defaultValue "1394" ;
+        sh:nodeKind sh:IRI ; snorql:valueTemplate "https://identifiers.org/aop.events/{value}" ;
+        snorql:autocomplete "keyEvent" ] ;
+    sh:select """PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX edam: <http://edamontology.org/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?version ?graph (SAMPLE(?t) AS ?title) (COUNT(DISTINCT ?gene) AS ?geneLinks)
+       (GROUP_CONCAT(DISTINCT ?symbol; separator=", ") AS ?genes)
+WHERE {
+  VALUES ?ke { <https://identifiers.org/aop.events/1394> }
+  GRAPH ?graph {
+    ?ke a aopo:KeyEvent .
+    OPTIONAL { ?ke dc:title ?t . }
+    OPTIONAL {
+      ?ke edam:data_1025 ?gene .
+      OPTIONAL { ?gene rdfs:label ?symbol . }
+    }
+  }
+  FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+  BIND(STRAFTER(STR(?graph), "http://aopwiki.org/graph/") AS ?version)
+}
+GROUP BY ?version ?graph
+ORDER BY ?version""" .

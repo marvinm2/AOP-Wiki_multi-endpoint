@@ -1,0 +1,55 @@
+@prefix aopmv: <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix mvcat: <https://aopwiki-multirdf.vhp4safety.nl/.well-known/sparql-examples/category/> .
+@prefix param: <https://w3id.org/snorql/param#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix schema: <https://schema.org/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix snorql: <https://w3id.org/snorql/ns#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+aopmv:AOPMV006 a sh:SPARQLExecutable, sh:SPARQLSelectExecutable ;
+    dcterms:identifier "AOPMV006" ;
+    rdfs:label "AOPs modified in a date range, across releases"@en ;
+    rdfs:comment "Lists the AOPs with a modification time (dcterms:modified) in a date range, read from every release. Each release only keeps an AOP's last modification time, so an edit that a later edit overwrote is gone from the newest graph but still in the releases in between; reading all graphs finds those edits too. ?firstRelease and ?lastRelease are the first and last release that carry that time; if ?lastRelease is not the newest release, the AOP was edited again later. In every release dcterms:modified is a plain string such as \"2026-06-20T06:05:16\", not an xsd:dateTime, so the query compares STR(?m) with the two dates as text. That works because the values are ISO 8601, and STR() keeps it working if the values are typed in a later conversion. The start date counts, the end date does not: 2026-07-01 as the end takes everything up to 2026-06-30T23:59:59."@en ;
+    schema:version "1.0.0" ;
+    dcterms:created "2026-12-14"^^xsd:date ;
+    dcterms:creator <https://orcid.org/0000-0003-2230-0840> ;
+    dcterms:license <https://opensource.org/licenses/MIT> ;
+    dcterms:subject mvcat:AOPs ;
+    schema:keywords "modified", "date", "date range", "dateTime", "history" ;
+    schema:educationalLevel "intermediate" ;
+    schema:target <https://aopwiki-multirdf.vhp4safety.nl/sparql> ;
+    prov:wasDerivedFrom <https://aopwiki.rdf.bigcat-bioinformatics.org/.well-known/sparql-examples/AOPQ045> ;
+    snorql:expect [ snorql:minResults 1 ] ;
+    sh:parameter [ a sh:Parameter ; sh:path param:modified_from ;
+        sh:name "Modified from (YYYY-MM-DD, included)" ; sh:order 1 ;
+        sh:defaultValue "2026-04-01" ;
+        sh:datatype xsd:string ] ;
+    sh:parameter [ a sh:Parameter ; sh:path param:modified_before ;
+        sh:name "Modified before (YYYY-MM-DD, not included)" ; sh:order 2 ;
+        sh:defaultValue "2026-07-01" ;
+        sh:datatype xsd:string ] ;
+    sh:select """PREFIX aopo: <http://aopkb.org/aop_ontology#>
+PREFIX dc: <http://purl.org/dc/elements/1.1/>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+
+SELECT ?aop (SAMPLE(?t) AS ?title) ?modified
+       (MIN(?version) AS ?firstRelease) (MAX(?version) AS ?lastRelease)
+WHERE {
+  VALUES ?modified_from { "2026-04-01" }
+  VALUES ?modified_before { "2026-07-01" }
+  GRAPH ?graph {
+    ?aop a aopo:AdverseOutcomePathway ;
+         dcterms:modified ?m .
+    OPTIONAL { ?aop dc:title ?t . }
+  }
+  FILTER(STRSTARTS(STR(?graph), "http://aopwiki.org/graph/"))
+  # dcterms:modified is a plain string: compare its text.
+  BIND(STR(?m) AS ?modified)
+  FILTER(?modified >= ?modified_from && ?modified < ?modified_before)
+  BIND(STRAFTER(STR(?graph), "http://aopwiki.org/graph/") AS ?version)
+}
+GROUP BY ?aop ?modified
+ORDER BY ?modified ?aop""" .
