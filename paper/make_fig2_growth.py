@@ -32,8 +32,8 @@ GRAPH_PREFIX = "http://aopwiki.org/graph/"
 SERIES = [
     # label, class IRI, VHP4Safety brand colour, marker
     ("AOPs", "http://aopkb.org/aop_ontology#AdverseOutcomePathway", "#29235C", "o"),
-    ("Key events", "http://aopkb.org/aop_ontology#KeyEvent", "#307BBF", "s"),
-    ("Key-event relationships", "http://aopkb.org/aop_ontology#KeyEventRelationship", "#E6007E", "^"),
+    ("KEs", "http://aopkb.org/aop_ontology#KeyEvent", "#307BBF", "s"),
+    ("KERs", "http://aopkb.org/aop_ontology#KeyEventRelationship", "#E6007E", "^"),
     ("Stressors", "http://ncicb.nci.nih.gov/xml/owl/EVS/Thesaurus.owl#C54571", "#EB5B25", "D"),
 ]
 

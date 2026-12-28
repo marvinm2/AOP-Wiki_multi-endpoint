@@ -26,9 +26,9 @@ from matplotlib.patches import Patch, Rectangle  # noqa: E402
 ENDPOINT = "https://aopwiki-multirdf.vhp4safety.nl/sparql"
 PREFIX = "http://aopwiki.org/graph/"
 ROLES = {  # role: (label, VHP4Safety brand colour)
-    "MIE": ("Molecular initiating event", "#EB5B25"),
-    "KE": ("Key event", "#307BBF"),
-    "AO": ("Adverse outcome", "#E6007E"),
+    "MIE": ("Molecular Initiating Event", "#EB5B25"),
+    "KE": ("Key Event", "#307BBF"),
+    "AO": ("Adverse Outcome", "#E6007E"),
 }
 QUERY = """PREFIX aopo: <http://aopkb.org/aop_ontology#>
 PREFIX dc: <http://purl.org/dc/elements/1.1/>
